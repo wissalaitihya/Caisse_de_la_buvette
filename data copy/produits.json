@@ -1,0 +1,47 @@
+[
+    {
+        "id": 1,
+        "nom": "Café",
+        "prix": 6
+    },
+    {
+        "id": 2,
+        "nom": "Thé à la menthe",
+        "prix": 5
+    },
+    {
+        "id": 3,
+        "nom": "Jus d'orange",
+        "prix": 10
+    },
+    {
+        "id": 4,
+        "nom": "Eau minérale",
+        "prix": 5
+    },
+    {
+        "id": 5,
+        "nom": "Croissant",
+        "prix": 5
+    },
+    {
+        "id": 6,
+        "nom": "Msemen",
+        "prix": 4
+    },
+    {
+        "id": 7,
+        "nom": "Sandwich thon",
+        "prix": 18
+    },
+    {
+        "id": 8,
+        "nom": "Panini poulet",
+        "prix": 22
+    },
+    {
+        "id": 9,
+        "nom": "Yaourt",
+        "prix": 4
+    }
+]
