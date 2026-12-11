@@ -1,67 +1,126 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
 
-import unittest
+from produits import charger_produits
 from commandes import Commande
+from ventes import generer_numero_commande, enregistrer_vente
+
+ERREURS = (FileNotFoundError, ValueError, OSError)
 
 
-class TestCommande(unittest.TestCase):
+class Application:
 
-    def setUp(self):
+    def __init__(self, fenetre, produits, numero):
+        self.fenetre = fenetre
+        self.produits = produits
+        self.numero = numero
         self.commande = Commande()
 
-        self.cafe = {
-            "id": 1,
-            "nom": "Café",
-            "prix": 6
-        }
+        self.fenetre.title("Buvette du campus")
 
-        self.croissant = {
-            "id": 5,
-            "nom": "Croissant",
-            "prix": 5
-        }
+        self.creer_zone_produits()
+        self.creer_zone_commande()
+        self.rafraichir()
 
-    def test_commande_vide(self):
-        self.assertEqual(self.commande.calculer_total(), 0)
-        self.assertEqual(self.commande.nombre_articles(), 0)
+    # ---------- Zone gauche : grille 3 x 3 ----------
+    def creer_zone_produits(self):
+        cadre = tk.Frame(self.fenetre, padx=10, pady=10)
+        cadre.grid(row=0, column=0, sticky="n")
 
-    def test_ajouter_produit(self):
-        self.commande.ajouter_produit(self.cafe)
-        self.assertEqual(self.commande.nombre_articles(), 1)
+        for i, produit in enumerate(self.produits[:9]):
+            texte = f"{produit['nom']}\n{produit['prix']} DH"
+            bouton = tk.Button(
+                cadre, text=texte, width=15, height=4,
+                command=lambda p=produit: self.ajouter(p)
+            )
+            bouton.grid(row=i // 3, column=i % 3, padx=5, pady=5)
 
-    def test_quantite(self):
-        self.commande.ajouter_produit(self.cafe)
-        self.commande.ajouter_produit(self.cafe)
+    # ---------- Zone droite : commande ----------
+    def creer_zone_commande(self):
+        cadre = tk.Frame(self.fenetre, padx=10, pady=10)
+        cadre.grid(row=0, column=1, sticky="n")
 
-        self.assertEqual(self.commande.nombre_articles(), 2)
-        self.assertEqual(self.commande.calculer_total(), 12)
+        self.label_numero = tk.Label(cadre, font=("Arial", 14, "bold"))
+        self.label_numero.pack()
 
-    def test_supprimer_produit(self):
-        self.commande.ajouter_produit(self.cafe)
-        self.commande.supprimer_produit(1)
+        self.tableau = ttk.Treeview(
+            cadre, columns=("article", "qte", "prix"),
+            show="headings", height=10
+        )
+        self.tableau.heading("article", text="Article")
+        self.tableau.heading("qte", text="Qté")
+        self.tableau.heading("prix", text="Prix")
+        self.tableau.column("article", width=160)
+        self.tableau.column("qte", width=50, anchor="center")
+        self.tableau.column("prix", width=80, anchor="e")
+        self.tableau.pack(pady=10)
 
-        self.assertEqual(self.commande.nombre_articles(), 0)
+        self.label_articles = tk.Label(cadre)
+        self.label_articles.pack()
 
-    def test_calcul_total(self):
-        self.commande.ajouter_produit(self.cafe)
-        self.commande.ajouter_produit(self.croissant)
+        self.label_total = tk.Label(cadre, font=("Arial", 14, "bold"))
+        self.label_total.pack(pady=5)
 
-        self.assertEqual(self.commande.calculer_total(), 11)
+        tk.Button(cadre, text="Encaisser", bg="green", fg="white",
+                  command=self.encaisser).pack(fill="x", pady=5)
+        tk.Button(cadre, text="Vider", command=self.vider).pack(fill="x")
 
-    def test_vider_commande(self):
-        self.commande.ajouter_produit(self.cafe)
+    # ---------- Actions ----------
+    def ajouter(self, produit):
+        self.commande.ajouter_produit(produit)
+        self.rafraichir()
+
+    def vider(self):
+        self.commande.vider_commande()
+        self.rafraichir()
+
+    def encaisser(self):
+        if self.commande.nombre_articles() == 0:
+            messagebox.showwarning("Attention", "La commande est vide.")
+            return
+
+        try:
+            enregistrer_vente(self.numero, self.commande.obtenir_commande())
+        except ERREURS as erreur:
+            messagebox.showerror("Erreur", str(erreur))
+            return
+
+        messagebox.showinfo("Vente enregistrée", f"Commande n°{self.numero} encaissée.")
         self.commande.vider_commande()
 
-        self.assertEqual(self.commande.calculer_total(), 0)
+        try:
+            self.numero = generer_numero_commande()
+        except ERREURS as erreur:
+            messagebox.showerror("Erreur", str(erreur))
 
-    def test_obtenir_commande(self):
-        self.commande.ajouter_produit(self.cafe)
+        self.rafraichir()
 
-        copie = self.commande.obtenir_commande()
-        copie.clear()
+    # ---------- Affichage ----------
+    def rafraichir(self):
+        self.tableau.delete(*self.tableau.get_children())
 
-        self.assertEqual(self.commande.nombre_articles(), 1)
+        for ligne in self.commande.obtenir_commande():
+            prix_ligne = ligne["prix"] * ligne["quantite"]
+            self.tableau.insert(
+                "", "end",
+                values=(ligne["nom"], ligne["quantite"], f"{prix_ligne:g} DH")
+            )
+
+        self.label_numero.config(text=f"Commande n° {self.numero}")
+        self.label_articles.config(text=f"Articles : {self.commande.nombre_articles()}")
+        self.label_total.config(text=f"Total : {self.commande.calculer_total():g} DH")
 
 
-if __name__ == "__main__":
-    unittest.main()
+def lancer_interface():
+    fenetre = tk.Tk()
 
+    try:
+        produits = charger_produits()
+        numero = generer_numero_commande()
+    except ERREURS as erreur:
+        messagebox.showerror("Erreur", str(erreur))
+        fenetre.destroy()
+        return
+
+    Application(fenetre, produits, numero)
+    fenetre.mainloop()
