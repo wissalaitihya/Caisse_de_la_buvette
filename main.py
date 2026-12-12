@@ -1,4 +1,7 @@
-from interface import lancer_interface
+import tkinter as tk
+from interface import Application
 
 if __name__ == "__main__":
-    lancer_interface()
+    fenetre = tk.Tk()
+    app = Application(fenetre)
+    fenetre.mainloop()

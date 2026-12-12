@@ -1,1 +1,27 @@
-[]
+[
+    {
+        "numero": 1,
+        "date": "2026-12-12T16:37:22",
+        "articles": [
+            {
+                "id": 5,
+                "nom": "Croissant",
+                "prix": 5,
+                "quantite": 1
+            },
+            {
+                "id": 6,
+                "nom": "Msemen",
+                "prix": 4,
+                "quantite": 1
+            },
+            {
+                "id": 9,
+                "nom": "Yaourt",
+                "prix": 4,
+                "quantite": 1
+            }
+        ],
+        "total": 13
+    }
+]
